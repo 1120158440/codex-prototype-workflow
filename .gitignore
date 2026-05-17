@@ -1,0 +1,13 @@
+# Local browser QA profiles
+.qa-*-profile/
+.qa-*-profile*/
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.log

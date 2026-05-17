@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>洗牌动画示例</title>
+  <style>
+    :root {
+      --bg: #f3f4f7;
+      --panel: #ffffff;
+      --ink: #1f2430;
+      --muted: #687084;
+      --line: #d9dee8;
+      --accent: #2f6fed;
+      --accent-soft: #e8efff;
+      --danger: #cf2e3a;
+      --shadow: 0 18px 42px rgba(31, 36, 48, 0.12);
+      --card-w: clamp(30px, 5.3vw, 64px);
+      --card-h: calc(var(--card-w) * 1.42);
+      --stage-h: min(58vh, 520px);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, #ffffff 0, var(--bg) 44%, #e9edf4 100%);
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .app {
+      width: min(1180px, calc(100vw - 28px));
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: 20px 0 24px;
+      display: grid;
+      grid-template-rows: auto minmax(320px, 1fr) auto auto;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 18px;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(217, 222, 232, 0.9);
+      border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(45, 55, 82, 0.08);
+      backdrop-filter: blur(10px);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(20px, 2.8vw, 32px);
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      min-height: 34px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .pill strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .stage-wrap {
+      position: relative;
+      min-height: 320px;
+      background: linear-gradient(180deg, #fbfcff, #f7f8fb);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: var(--stage-h);
+      min-height: 320px;
+      overflow: hidden;
+    }
+
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 18px;
+      border: 1px dashed rgba(104, 112, 132, 0.22);
+      border-radius: 8px;
+      pointer-events: none;
+    }
+
+    .card {
+      position: absolute;
+      width: var(--card-w);
+      height: var(--card-h);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: max(3px, calc(var(--card-w) * 0.09));
+      background: linear-gradient(145deg, #ffffff, #f4f6fb);
+      border: 1px solid #c8ceda;
+      border-radius: 7px;
+      box-shadow: 0 8px 16px rgba(31, 36, 48, 0.15);
+      transform-origin: center;
+      transition-property: left, top, transform, opacity, box-shadow;
+      transition-timing-function: cubic-bezier(.2, .72, .2, 1);
+      will-change: left, top, transform;
+      user-select: none;
+    }
+
+    .card.red {
+      color: var(--danger);
+    }
+
+    .card.black {
+      color: #20242d;
+    }
+
+    .corner {
+      font-size: clamp(9px, calc(var(--card-w) * 0.25), 15px);
+      line-height: 1;
+      font-weight: 800;
+    }
+
+    .center {
+      align-self: center;
+      justify-self: center;
+      font-size: clamp(15px, calc(var(--card-w) * 0.46), 28px);
+      line-height: 1;
+      font-weight: 800;
+    }
+
+    .bottom {
+      justify-self: end;
+      transform: rotate(180deg);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1.2fr auto 0.9fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .panel {
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(45, 55, 82, 0.07);
+    }
+
+    .panel-title {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 8px 12px;
+      transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: #aab7d6;
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: .48;
+      cursor: not-allowed;
+    }
+
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.warn {
+      color: var(--danger);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 14px;
+      background: rgba(255, 255, 255, .9);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .summary-card {
+      min-width: 0;
+    }
+
+    .summary h2 {
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .summary p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .notice {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 80;
+      width: min(340px, calc(100% - 36px));
+      padding: 18px;
+      transform: translate(-50%, -50%);
+      display: none;
+      background: rgba(255,255,255,.96);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .notice.show {
+      display: block;
+    }
+
+    .notice strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 18px;
+    }
+
+    .notice span {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    @media (max-width: 760px) {
+      :root {
+        --card-w: clamp(18px, 4.9vw, 24px);
+        --stage-h: 55vh;
+      }
+
+      .app {
+        width: min(100vw - 16px, 430px);
+        padding: 8px 0 14px;
+        gap: 8px;
+      }
+
+      header {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 12px;
+      }
+
+      .meta {
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .pill {
+        min-height: 30px;
+        font-size: 12px;
+      }
+
+      .stage {
+        min-height: 300px;
+      }
+
+      .controls {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .panel {
+        padding: 10px;
+      }
+
+      .button-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      button {
+        width: 100%;
+        min-width: 0;
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+
+      .summary {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>洗牌动画示例</h1>
+      <div class="meta" aria-live="polite">
+        <span class="pill">模式 <strong id="modeLabel">随机交换</strong></span>
+        <span class="pill">速度 <strong id="speedLabel">标准</strong></span>
+        <span class="pill">状态 <strong id="stateLabel">准备中</strong></span>
+        <span class="pill">牌数 <strong id="countLabel">52</strong></span>
+      </div>
+    </header>
+
+    <section class="stage-wrap" aria-label="扑克牌洗牌舞台">
+      <div id="stage" class="stage"></div>
+      <div id="notice" class="notice" role="status" aria-live="polite">
+        <strong id="noticeTitle">正在准备牌堆</strong>
+        <span id="noticeText">请稍候</span>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="洗牌控制区">
+      <div class="panel">
+        <p class="panel-title">洗牌模式</p>
+        <div class="button-row" id="modeButtons">
+          <button type="button" data-mode="swap" class="active">随机交换</button>
+          <button type="button" data-mode="cut">切牌穿插</button>
+          <button type="button" data-mode="waterfall">瀑布散列</button>
+          <button type="button" data-mode="riffle">Riffle</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <p class="panel-title">控制</p>
+        <div class="button-row">
+          <button id="startBtn" type="button" class="primary">开始</button>
+          <button id="pauseBtn" type="button" disabled>暂停</button>
+          <button id="resetBtn" type="button">重置</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <p class="panel-title">速度与状态演示</p>
+        <div class="button-row" id="speedButtons">
+          <button type="button" data-speed="slow">慢速</button>
+          <button type="button" data-speed="normal" class="active">标准</button>
+          <button type="button" data-speed="fast">快速</button>
+          <button id="emptyBtn" type="button">空状态</button>
+          <button id="errorBtn" type="button" class="warn">异常</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="summary" aria-label="牌序摘要">
+      <div class="summary-card">
+        <h2>初始牌序</h2>
+        <p id="initialSummary"></p>
+      </div>
+      <div class="summary-card">
+        <h2>当前牌序</h2>
+        <p id="currentSummary"></p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const suits = [
+      { name: "黑桃", symbol: "♠", color: "black" },
+      { name: "红桃", symbol: "♥", color: "red" },
+      { name: "方块", symbol: "♦", color: "red" },
+      { name: "梅花", symbol: "♣", color: "black" }
+    ];
+    const ranks = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+    const modeNames = { swap: "随机交换", cut: "切牌穿插", waterfall: "瀑布散列", riffle: "Riffle" };
+    const speedNames = { slow: "慢速", normal: "标准", fast: "快速" };
+    const speedScale = { slow: 1.65, normal: 1, fast: 0.58 };
+
+    const stage = document.getElementById("stage");
+    const modeLabel = document.getElementById("modeLabel");
+    const speedLabel = document.getElementById("speedLabel");
+    const stateLabel = document.getElementById("stateLabel");
+    const countLabel = document.getElementById("countLabel");
+    const notice = document.getElementById("notice");
+    const noticeTitle = document.getElementById("noticeTitle");
+    const noticeText = document.getElementById("noticeText");
+    const startBtn = document.getElementById("startBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const emptyBtn = document.getElementById("emptyBtn");
+    const errorBtn = document.getElementById("errorBtn");
+    const initialSummary = document.getElementById("initialSummary");
+    const currentSummary = document.getElementById("currentSummary");
+
+    let initialDeck = [];
+    let deck = [];
+    let mode = "swap";
+    let speed = "normal";
+    let status = "loading";
+    let paused = false;
+    let running = false;
+    let emptyDemo = false;
+
+    function buildDeck() {
+      const cards = [];
+      suits.forEach((suit) => {
+        ranks.forEach((rank) => {
+          cards.push({
+            id: `${suit.symbol}${rank}`,
+            suit: suit.name,
+            symbol: suit.symbol,
+            rank,
+            color: suit.color,
+            el: null
+          });
+        });
+      });
+      return cards;
+    }
+
+    function cardLabel(card) {
+      return `${card.rank}${card.symbol}`;
+    }
+
+    function summarize(cards) {
+      if (!cards.length) return "暂无可洗牌卡片";
+      const first = cards.slice(0, 8).map(cardLabel).join(" ");
+      const last = cards.slice(-4).map(cardLabel).join(" ");
+      return `${first} ... ${last}`;
+    }
+
+    function setStatus(next) {
+      status = next;
+      const text = {
+        loading: "准备中",
+        ready: "待开始",
+        shuffling: "洗牌中",
+        paused: "已暂停",
+        done: "已完成",
+        empty: "空状态",
+        error: "异常"
+      }[next];
+      stateLabel.textContent = text;
+      startBtn.disabled = running || next === "empty" || next === "error";
+      pauseBtn.disabled = !(next === "shuffling" || next === "paused");
+      pauseBtn.textContent = next === "paused" ? "继续" : "暂停";
+      countLabel.textContent = deck.length;
+    }
+
+    function showNotice(title, text, visible = true) {
+      noticeTitle.textContent = title;
+      noticeText.textContent = text;
+      notice.classList.toggle("show", visible);
+    }
+
+    function updateLabels() {
+      modeLabel.textContent = modeNames[mode];
+      speedLabel.textContent = speedNames[speed];
+      initialSummary.textContent = summarize(initialDeck);
+      currentSummary.textContent = summarize(deck);
+      document.querySelectorAll("[data-mode]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === mode);
+      });
+      document.querySelectorAll("[data-speed]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.speed === speed);
+      });
+    }
+
+    function makeCard(card) {
+      const el = document.createElement("div");
+      el.className = `card ${card.color}`;
+      el.innerHTML = `
+        <div class="corner">${card.rank}<br>${card.symbol}</div>
+        <div class="center">${card.symbol}</div>
+        <div class="corner bottom">${card.rank}<br>${card.symbol}</div>
+      `;
+      card.el = el;
+      stage.appendChild(el);
+    }
+
+    function metrics() {
+      const rect = stage.getBoundingClientRect();
+      const sample = stage.querySelector(".card");
+      const box = sample ? sample.getBoundingClientRect() : null;
+      const cardW = box && box.width ? box.width : Math.max(20, Math.min(64, rect.width * 0.053));
+      const cardH = box && box.height ? box.height : cardW * 1.42;
+      return { w: rect.width, h: rect.height, cardW, cardH };
+    }
+
+    function gridLayout(cards) {
+      const { w, h, cardW, cardH } = metrics();
+      const cols = w < 520 ? 8 : 13;
+      const rows = Math.ceil(cards.length / cols);
+      const gapX = Math.max(2, Math.min(10, (w - cardW * cols - 26) / (cols - 1)));
+      const gapY = Math.max(3, Math.min(14, (h - cardH * rows - 58) / (rows - 1)));
+      const totalW = cardW * cols + gapX * (cols - 1);
+      const totalH = cardH * rows + gapY * (rows - 1);
+      const startX = Math.max(10, (w - totalW) / 2);
+      const startY = Math.max(20, (h - totalH) / 2);
+      return cards.map((card, i) => ({
+        card,
+        x: startX + (i % cols) * (cardW + gapX),
+        y: startY + Math.floor(i / cols) * (cardH + gapY),
+        r: 0,
+        z: i + 1,
+        opacity: 1
+      }));
+    }
+
+    function stackLayout(cards, offsetX = 0, spread = 0.38) {
+      const { w, h, cardW, cardH } = metrics();
+      const baseX = w / 2 - cardW / 2 + offsetX;
+      const baseY = h / 2 - cardH / 2;
+      return cards.map((card, i) => ({
+        card,
+        x: baseX + (i - 26) * spread,
+        y: baseY + (i - 26) * 0.16,
+        r: (i - 26) * 0.08,
+        z: i + 1,
+        opacity: 1
+      }));
+    }
+
+    function splitLayout(cards) {
+      const left = cards.slice(0, 26);
+      const right = cards.slice(26);
+      return [
+        ...stackLayout(left, -120, 0.26),
+        ...stackLayout(right, 120, 0.26)
+      ];
+    }
+
+    function fanLayout(cards) {
+      const { w, h, cardW, cardH } = metrics();
+      const cx = w / 2 - cardW / 2;
+      const cy = h * 0.58 - cardH / 2;
+      return cards.map((card, i) => {
+        const t = (i / (cards.length - 1)) - 0.5;
+        const angle = t * 58;
+        return {
+          card,
+          x: cx + t * Math.min(w * 0.72, 520),
+          y: cy - Math.cos(t * Math.PI) * Math.min(h * 0.22, 110),
+          r: angle,
+          z: i + 1,
+          opacity: 1
+        };
+      });
+    }
+
+    function applyLayout(layout, duration = 520) {
+      layout.forEach(({ card, x, y, r, z, opacity }) => {
+        if (!card.el) return;
+        card.el.style.transitionDuration = `${duration}ms`;
+        card.el.style.left = `${x}px`;
+        card.el.style.top = `${y}px`;
+        card.el.style.zIndex = z;
+        card.el.style.opacity = opacity;
+        card.el.style.transform = `rotate(${r}deg)`;
+      });
+    }
+
+    function sleep(ms) {
+      return new Promise((resolve) => {
+        const start = performance.now();
+        function tick(now) {
+          if (paused) {
+            requestAnimationFrame(tick);
+            return;
+          }
+          if (now - start >= ms * speedScale[speed]) resolve();
+          else requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+
+    function deterministicShuffle(cards) {
+      const copy = [...cards];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = (i * 17 + 11) % (i + 1);
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function interleave(cards) {
+      const a = cards.slice(0, 26);
+      const b = cards.slice(26);
+      const out = [];
+      for (let i = 0; i < 26; i++) {
+        out.push(b[i], a[i]);
+      }
+      return out;
+    }
+
+    function riffleOrder(cards) {
+      const a = cards.slice(0, 26);
+      const b = cards.slice(26);
+      const out = [];
+      for (let i = 0; i < 26; i++) {
+        if (i % 3 === 0) out.push(a[i], b[i]);
+        else out.push(b[i], a[i]);
+      }
+      return out;
+    }
+
+    async function runSwap() {
+      for (let round = 0; round < 5; round++) {
+        deck = deterministicShuffle(deck);
+        applyLayout(gridLayout(deck).map((item, i) => ({
+          ...item,
+          y: item.y + (i % 2 ? -18 : 18),
+          r: i % 2 ? -8 : 8
+        })), 420);
+        await sleep(430);
+        applyLayout(gridLayout(deck), 420);
+        await sleep(430);
+      }
+    }
+
+    async function runCut() {
+      applyLayout(splitLayout(deck), 620);
+      await sleep(700);
+      deck = interleave(deck);
+      applyLayout(stackLayout(deck, 0, 0.32), 640);
+      await sleep(720);
+      applyLayout(gridLayout(deck), 520);
+      await sleep(560);
+    }
+
+    async function runWaterfall() {
+      applyLayout(fanLayout(deck), 700);
+      await sleep(800);
+      deck = deterministicShuffle(deck);
+      applyLayout(fanLayout(deck).map((item, i) => ({
+        ...item,
+        y: item.y + (i % 5) * 9,
+        r: item.r * 0.7
+      })), 540);
+      await sleep(620);
+      applyLayout(gridLayout(deck), 560);
+      await sleep(620);
+    }
+
+    async function runRiffle() {
+      applyLayout(splitLayout(deck), 560);
+      await sleep(640);
+      deck = riffleOrder(deck);
+      const { w, h, cardW, cardH } = metrics();
+      const center = deck.map((card, i) => ({
+        card,
+        x: w / 2 - cardW / 2 + (i % 2 ? -10 : 10),
+        y: h / 2 - cardH / 2 + (i - 26) * 0.42,
+        r: i % 2 ? -4 : 4,
+        z: i + 1,
+        opacity: 1
+      }));
+      applyLayout(center, 640);
+      await sleep(720);
+      applyLayout(gridLayout(deck), 560);
+      await sleep(620);
+    }
+
+    async function startShuffle() {
+      if (running || !deck.length) return;
+      running = true;
+      paused = false;
+      showNotice("", "", false);
+      setStatus("shuffling");
+      updateLabels();
+      try {
+        if (mode === "swap") await runSwap();
+        if (mode === "cut") await runCut();
+        if (mode === "waterfall") await runWaterfall();
+        if (mode === "riffle") await runRiffle();
+        setStatus("done");
+        showNotice("洗牌完成", `当前模式：${modeNames[mode]}，牌序已更新`, true);
+        setTimeout(() => showNotice("", "", false), 1400);
+      } catch (error) {
+        setStatus("error");
+        showNotice("洗牌动画执行失败，请重试", error.message || "动画状态异常", true);
+      } finally {
+        running = false;
+        updateLabels();
+      }
+    }
+
+    function renderDeck(cards) {
+      stage.innerHTML = "";
+      cards.forEach(makeCard);
+      applyLayout(gridLayout(cards), 0);
+      updateLabels();
+    }
+
+    function resetDeck() {
+      emptyDemo = false;
+      paused = false;
+      running = false;
+      deck = initialDeck.map(card => ({ ...card, el: null }));
+      showNotice("", "", false);
+      setStatus("ready");
+      renderDeck(deck);
+    }
+
+    function setEmptyState() {
+      if (running) return;
+      emptyDemo = true;
+      paused = false;
+      deck = [];
+      stage.innerHTML = "";
+      setStatus("empty");
+      updateLabels();
+      showNotice("暂无可洗牌卡片", "点击“重置”恢复完整 52 张扑克牌", true);
+    }
+
+    function setErrorState() {
+      if (running) return;
+      setStatus("error");
+      showNotice("洗牌动画执行失败，请重试", "这是用于验收的异常状态演示，点击“重置”恢复", true);
+    }
+
+    document.getElementById("modeButtons").addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-mode]");
+      if (!btn || running || paused) return;
+      mode = btn.dataset.mode;
+      updateLabels();
+    });
+
+    document.getElementById("speedButtons").addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-speed]");
+      if (!btn) return;
+      speed = btn.dataset.speed;
+      updateLabels();
+    });
+
+    startBtn.addEventListener("click", startShuffle);
+    pauseBtn.addEventListener("click", () => {
+      if (status === "shuffling") {
+        paused = true;
+        setStatus("paused");
+      } else if (status === "paused") {
+        paused = false;
+        setStatus("shuffling");
+      }
+    });
+    resetBtn.addEventListener("click", resetDeck);
+    emptyBtn.addEventListener("click", setEmptyState);
+    errorBtn.addEventListener("click", setErrorState);
+
+    window.addEventListener("resize", () => {
+      if (!running) applyLayout(gridLayout(deck), 0);
+    });
+
+    function init() {
+      showNotice("正在准备牌堆", "生成 52 张扑克牌", true);
+      setStatus("loading");
+      initialDeck = buildDeck();
+      deck = initialDeck.map(card => ({ ...card, el: null }));
+      initialSummary.textContent = summarize(initialDeck);
+      setTimeout(() => {
+        renderDeck(deck);
+        setStatus("ready");
+        showNotice("", "", false);
+        updateLabels();
+      }, 420);
+    }
+
+    init();
+  </script>
+</body>
+</html>
